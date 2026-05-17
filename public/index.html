@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="kk">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Berekeli Qadam — Әлеуметтік жоба</title>
+    <!-- Tailwind CSS v4 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Poppins & Montserrat for high-end look and readability -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- QRCodeJS for dynamic QR generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Leaflet JS & CSS for real interactive map pointing to Almaty -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        :root {
+            --green-main: #2E7D32;
+            --green-light: #66BB6A;
+            --yellow-brand: #FFD54F;
+            --yellow-light: #FFF9C4;
+            --beige-brand: #FFF3E0;
+            --dark-gray: #1E293B;
+            --light-gray: #F8FAFC;
+        }
+
+        body {
+            font-family: 'Poppins', 'Montserrat', sans-serif;
+            background-color: #0d1321;
+            color: var(--dark-gray);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Mobile Container: Centered, looks like a premium iOS/Android app */
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            height: 100vh;
+            background-color: #ffffff;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        @media (max-width: 480px) {
+            .app-container {
+                height: 100dvh;
+                box-shadow: none;
+            }
+        }
+
+        /* Hide scrollbars */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Super Premium Smooth Screen Transitions (Slide + Fade) */
+        .app-screen {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            background-color: #ffffff;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .app-screen.active {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+            z-index: 20;
+        }
+
+        /* Leaflet Map Styling */
+        #map-canvas {
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Star Rating stars */
+        .star-rating i {
+            color: #d1d5db;
+            cursor: pointer;
+            transition: color 0.15s ease-in-out;
+        }
+        .star-rating i.active {
+            color: var(--yellow-brand);
+        }
+
+        /* Action spring-like active buttons scale */
+        .btn-active-scale {
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+        }
+        .btn-active-scale:active {
+            transform: scale(0.95);
+        }
+
+        /* Dynamic toast notification styling */
+        #app-toast {
+            visibility: hidden;
+            min-width: 290px;
+            background-color: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(10px);
+            color: #fff;
+            text-align: center;
+            border-radius: 20px;
+            padding: 14px 22px;
+            position: absolute;
+            z-index: 9999;
+            left: 50%;
+            top: 24px;
+            transform: translate(-50%, -30px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            opacity: 0;
+            font-size: 13px;
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        #app-toast.show {
+            visibility: visible;
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        /* Heart Pulse Glow Animation */
+        @keyframes pulse-heart {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 4px 6px rgba(46, 125, 50, 0.1)); }
+            50% { transform: scale(1.06); filter: drop-shadow(0 8px 15px rgba(46, 125, 50, 0.3)); }
+        }
+        .heart-pulse {
+            animation: pulse-heart 2.5s infinite ease-in-out;
+        }
+
+        /* Radial-gradient banner background: Bulletproof, avoids absolute overlapping issues */
+        .premium-radial-banner {
+            background: radial-gradient(circle at top right, rgba(102, 187, 106, 0.2), transparent 70%),
+                        radial-gradient(circle at bottom left, rgba(255, 213, 79, 0.15), transparent 70%),
+                        #2E7D32;
+        }
+
+        /* Smooth Expand/Collapse height transitions */
+        .height-transition {
+            transition: max-height 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease-out;
+            max-height: 500px;
+            opacity: 1;
+            overflow: hidden;
+        }
+
+        .height-transition.collapsed {
+            max-height: 0;
+            opacity: 0;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            margin-top: 0 !important;
+            margin-bottom: 0 !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Main Mobile Frame Container -->
+    <div class="app-container">
+
+        <!-- Dynamic Top Toast Notification -->
+        <div id="app-toast" class="flex items-center justify-center space-x-2">
+            <i class="fa-solid fa-circle-check text-[#FFD54F] text-base"></i>
+            <span id="toast-message">Сәтті орындалды!</span>
+        </div>
+
+        <!-- ================= SCREEN 1: WELCOME SCREEN ================= -->
+        <div id="screen-welcome" class="app-screen active overflow-y-auto no-scrollbar pb-6">
+            <!-- Green Hero Header Banner with radial gradients (No absolute overlap bugs) -->
+            <div class="premium-radial-banner text-white px-6 pt-12 pb-8 rounded-b-[40px] shadow-lg flex flex-col items-center text-center relative shrink-0">
+                <!-- Brand Logo from the provided asset -->
+                <div class="w-24 h-24 bg-white rounded-full flex items-center justify-center p-1.5 shadow-lg mb-4 heart-pulse">
+                    <img src="/logo.png" class="w-full h-full object-contain rounded-full" alt="Berekeli Qadam Logo">
+                </div>
+                
+                <h1 class="text-2xl font-black tracking-wide uppercase font-sans">BEREKELI QADAM</h1>
+                <p class="text-[10px] font-black text-[#FFD54F] uppercase tracking-widest mt-1">Тағам қоқысқа емес, адамға</p>
+                <p class="text-xs text-white/90 mt-2 max-w-[85%] leading-relaxed font-semibold">«Берекелі Қадам» – Алматы қаласындағы тағам ысырабын азайтып, мұқтаж жандарға көмек көрсететін әлеуметтік платформа.</p>
+            </div>
+
+            <!-- Stats Bar -->
+            <div class="px-6 -mt-6 relative z-30">
+                <div class="bg-white rounded-2xl p-4.5 shadow-md border border-slate-100/80 flex justify-around text-center transform hover:scale-[1.02] transition-transform duration-300">
+                    <div>
+                        <p class="text-base font-black text-[#2E7D32]" id="welcome-stat-food">2,480 кг</p>
+                        <p class="text-[8px] font-black text-slate-400 uppercase tracking-wider">Үнемделген еді</p>
+                    </div>
+                    <div class="border-r border-slate-100"></div>
+                    <div>
+                        <p class="text-base font-black text-[#2E7D32]" id="welcome-stat-people">984</p>
+                        <p class="text-[8px] font-black text-slate-400 uppercase tracking-wider">Көмек алғандар</p>
+                    </div>
+                    <div class="border-r border-slate-100"></div>
+                    <div>
+                        <p class="text-base font-black text-[#2E7D32]" id="welcome-stat-partners">48</p>
+                        <p class="text-[8px] font-black text-slate-400 uppercase tracking-wider">Серіктестер</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons for Elderly (Large, simple, beautifully animated) -->
+            <div class="px-6 mt-6 space-y-4">
+                <!-- Action 1: Get help -->
+                <button onclick="openAuthScreen('recipient')" class="w-full text-left bg-gradient-to-br from-emerald-50 to-emerald-100/40 border border-[#2E7D32]/10 hover:border-[#2E7D32]/30 p-4.5 rounded-2xl flex items-center justify-between shadow-xs btn-active-scale cursor-pointer relative overflow-hidden group">
+                    <div class="absolute inset-0 bg-emerald-500/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="space-y-1 relative z-10">
+                        <span class="bg-[#2E7D32] text-white text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">Көмек қажет пе?</span>
+                        <h3 class="text-base font-black text-[#2E7D32]">Тағам алу / Көмек алу</h3>
+                        <p class="text-[10px] text-slate-500 max-w-[90%] font-semibold">Тегін немесе өте арзан бағада жақын маңнан ас алу.</p>
+                    </div>
+                    <div class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-xl text-[#2E7D32] shadow-sm relative z-10">
+                        <i class="fa-solid fa-hands-holding"></i>
+                    </div>
+                </button>
+
+                <!-- Action 2: Give food -->
+                <button onclick="openAuthScreen('business')" class="w-full text-left bg-gradient-to-br from-amber-50 to-amber-100/30 border border-[#FFD54F]/30 hover:border-[#FFD54F]/50 p-4.5 rounded-2xl flex items-center justify-between shadow-xs btn-active-scale cursor-pointer relative overflow-hidden group">
+                    <div class="absolute inset-0 bg-amber-400/5 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    <div class="space-y-1 relative z-10">
+                        <span class="bg-[#FFD54F] text-[#2E7D32] text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">Кәсіпкерлер үшін</span>
+                        <h3 class="text-base font-black text-[#2E7D32]">Тағамды тегін үлестіру</h3>
+                        <p class="text-[10px] text-slate-500 max-w-[90%] font-semibold">Дүкен, дәмханаңыздан қалған жарамды асты жариялау.</p>
+                    </div>
+                    <div class="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-xl text-[#2E7D32] shadow-sm relative z-10">
+                        <i class="fa-solid fa-store"></i>
+                    </div>
+                </button>
+            </div>
+
+            <!-- "How it works" visual section -->
+            <div class="px-6 mt-8 space-y-4">
+                <h3 class="text-[11px] font-black text-slate-400 uppercase tracking-widest text-center">Платформа қалай жұмыс істейді?</h3>
+                
+                <div class="grid grid-cols-3 gap-3 text-center">
+                    <div class="bg-slate-50/50 border border-slate-100 rounded-2xl p-3.5 space-y-1.5 transition-all hover:bg-slate-100/60 duration-300">
+                        <span class="w-8 h-8 bg-emerald-50 rounded-full flex items-center justify-center text-xs font-black text-[#2E7D32] mx-auto shadow-xs">1</span>
+                        <h4 class="font-black text-[10px] text-slate-700">Тіркелу</h4>
+                        <p class="text-[8px] text-slate-400 font-bold leading-tight">Өз роліңізді таңдаңыз</p>
+                    </div>
+                    <div class="bg-slate-50/50 border border-slate-100 rounded-2xl p-3.5 space-y-1.5 transition-all hover:bg-slate-100/60 duration-300">
+                        <span class="w-8 h-8 bg-emerald-50 rounded-full flex items-center justify-center text-xs font-black text-[#2E7D32] mx-auto shadow-xs">2</span>
+                        <h4 class="font-black text-[10px] text-slate-700">Брондау</h4>
+                        <p class="text-[8px] text-slate-400 font-bold leading-tight">Тағамды таңдап, бекітіңіз</p>
+                    </div>
+                    <div class="bg-slate-50/50 border border-slate-100 rounded-2xl p-3.5 space-y-1.5 transition-all hover:bg-slate-100/60 duration-300">
+                        <span class="w-8 h-8 bg-emerald-50 rounded-full flex items-center justify-center text-xs font-black text-[#2E7D32] mx-auto shadow-xs">3</span>
+                        <h4 class="font-black text-[10px] text-slate-700">Алу (QR)</h4>
+                        <p class="text-[8px] text-slate-400 font-bold leading-tight">Кодты көрсетіп, алыңыз</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin access hint -->
+            <div class="text-center mt-8">
+                <button onclick="navigateScreen('auth')" class="text-[10px] text-slate-400 hover:text-slate-600 underline font-extrabold uppercase tracking-wider">Әкімшілік кіру</button>
+            </div>
+        </div>
+
+        <!-- ================= SCREEN 2: AUTH SCREEN ================= -->
+        <div id="screen-auth" class="app-screen overflow-y-auto no-scrollbar p-6">
+            <!-- Back Arrow -->
+            <div class="flex items-center space-x-3.5 mb-6">
+                <button onclick="navigateScreen('welcome')" class="w-9 h-9 bg-slate-100 rounded-full flex items-center justify-center hover:bg-slate-200 btn-active-scale cursor-pointer">
+                    <i class="fa-solid fa-chevron-left text-slate-700"></i>
+                </button>
+                <h2 class="text-base font-black text-slate-800">Авторизация</h2>
+            </div>
+
+            <!-- Login / Register Switch Tabs -->
+            <div class="bg-slate-100 p-1.5 rounded-2xl flex items-center justify-between mb-6">
+                <button onclick="switchAuthTab('login')" id="auth-tab-login" class="flex-grow text-center font-black py-2.5 rounded-xl text-xs cursor-pointer bg-white text-[#2E7D32] shadow-xs transition-all duration-300">Жүйеге кіру</button>
+                <button onclick="switchAuthTab('register')" id="auth-tab-register" class="flex-grow text-center font-black py-2.5 rounded-xl text-xs cursor-pointer text-slate-500 transition-all duration-300">Тіркелу</button>
+            </div>
+
+            <!-- AUTH FORM -->
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+                <!-- Role selector inside form (Recipient or Business) - As requested! Only visible in Registration tab -->
+                <div id="auth-role-group" class="space-y-2 hidden">
+                    <label class="text-[11px] font-black text-slate-400 uppercase tracking-wider">Сіздің рөліңіз:</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div onclick="selectRegisterRole('recipient')" id="role-select-recipient" class="border-2 border-[#2E7D32] bg-emerald-50/50 p-3.5 rounded-2xl text-center cursor-pointer transition-all btn-active-scale flex flex-col items-center justify-center space-y-1.5">
+                            <i class="fa-solid fa-hands-holding text-[#2E7D32] text-xl"></i>
+                            <span class="text-[11px] font-black text-[#2E7D32]">Көмек алу</span>
+                            <span class="text-[8px] text-slate-400 font-extrabold uppercase">Нуждающийся</span>
+                        </div>
+                        <div onclick="selectRegisterRole('business')" id="role-select-business" class="border border-slate-200 bg-slate-50 p-3.5 rounded-2xl text-center cursor-pointer transition-all btn-active-scale flex flex-col items-center justify-center space-y-1.5">
+                            <i class="fa-solid fa-store text-slate-400 text-xl"></i>
+                            <span class="text-[11px] font-black text-slate-500">Тағам үлестіру</span>
+                            <span class="text-[8px] text-slate-400 font-extrabold uppercase">Отдающий</span>
+                        </div>
+                    </div>
+                    <input type="hidden" id="auth-role" value="recipient">
+                </div>
+
+                <!-- Name field (Recipient: Arujan / Business: Restaurant name) -->
+                <div id="auth-group-name" class="space-y-1.5 hidden height-transition">
+                    <label id="auth-name-label" class="text-[11px] font-black text-slate-400 uppercase tracking-wider">Аты-жөніңіз</label>
+                    <div class="relative flex items-center">
+                        <i class="fa-solid fa-user absolute left-4 text-slate-400 text-sm"></i>
+                        <input type="text" id="auth-name" placeholder="Аружан Жексембекова" class="w-full bg-slate-50 border border-slate-200 focus:border-[#2E7D32] focus:bg-white rounded-xl py-3.5 pl-11 pr-4 text-xs font-semibold outline-none transition-all">
+                    </div>
+                </div>
+
+                <!-- Email field -->
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-black text-slate-400 uppercase tracking-wider">Электрондық пошта (Email)</label>
+                    <div class="relative flex items-center">
+                        <i class="fa-solid fa-envelope absolute left-4 text-slate-400 text-sm"></i>
+                        <input type="email" id="auth-email" placeholder="example@bereke.kz" class="w-full bg-slate-50 border border-slate-200 focus:border-[#2E7D32] focus:bg-white rounded-xl py-3.5 pl-11 pr-4 text-xs font-semibold outline-none transition-all" required>
+                    </div>
+                </div>
+
+                <!-- Password field -->
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-black text-slate-400 uppercase tracking-wider">Құпия сөз (Password)</label>
+                    <div class="relative flex items-center">
+                        <i class="fa-solid fa-lock absolute left-4 text-slate-400 text-sm"></i>
+                        <input type="password" id="auth-password" placeholder="••••••••" class="w-full bg-slate-50 border border-slate-200 focus:border-[#2E7D32] focus:bg-white rounded-xl py-3.5 pl-11 pr-4 text-xs font-semibold outline-none transition-all" required>
+                    </div>
+                </div>
+
+                <!-- Address field (only for Business / 'отдающий') -->
+                <div id="auth-group-address" class="space-y-1.5 hidden height-transition">
+                    <label class="text-[11px] font-black text-slate-400 uppercase tracking-wider">Кәсіпкерлік мекенжайы</label>
+                    <div class="relative flex items-center">
+                        <i class="fa-solid fa-location-dot absolute left-4 text-slate-400 text-sm"></i>
+                        <input type="text" id="auth-address" placeholder="Алматы қ., Төле би көшесі, 115" class="w-full bg-slate-50 border border-slate-200 focus:border-[#2E7D32] focus:bg-white rounded-xl py-3.5 pl-11 pr-4 text-xs font-semibold outline-none transition-all">
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" id="auth-submit-btn" class="w-full bg-[#2E7D32] hover:bg-emerald-800 text-white font-black py-4 rounded-xl text-center shadow-md btn-active-scale text-xs cursor-pointer mt-4">Жүйеге кіру</button>
+            </form>
+
+            <!-- Test Credentials hint -->
+            <div class="bg-amber-50 rounded-2xl p-4 border border-amber-100/50 mt-6 space-y-1">
+                <h4 class="text-[11px] font-black text-[#2E7D32]"><i class="fa-solid fa-info-circle mr-1"></i> Жылдам кіруге арналған деректер:</h4>
+                <ul class="text-[10px] text-slate-600 font-semibold list-disc list-inside space-y-1">
+                    <li><strong>Көмек алушы (Аружан):</strong> <code class="bg-amber-100/80 px-1.5 py-0.5 rounded text-[9px]">aruzhan@bereke.kz</code> (Құпия сөз: <code class="bg-amber-100/80 px-1.5 py-0.5 rounded text-[9px]">123</code>)</li>
+                    <li><strong>Бизнес (Tandyr):</strong> <code class="bg-amber-100/80 px-1.5 py-0.5 rounded text-[9px]">tandyr@bereke.kz</code> (Құпия сөз: <code class="bg-amber-100/80 px-1.5 py-0.5 rounded text-[9px]">123</code>)</li>
+                    <li><strong>Әкімші (Admin):</strong> <code class="bg-amber-100/80 px-1.5 py-0.5 rounded text-[9px]">admin@bereke.kz</code> (Құпия сөз: <code class="bg-amber-100/80 px-1.5 py-0.5 rounded text-[9px]">admin</code>)</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- ================= SCREEN 3: RECIPIENT DASHBOARD ================= -->
+        <div id="screen-recipient-home" class="app-screen bg-slate-50 pb-16">
+            <!-- Premium Header -->
+            <div class="premium-radial-banner text-white px-5 pt-10 pb-5 rounded-b-[30px] flex flex-col space-y-3 relative shrink-0 shadow-md">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-[9px] text-emerald-200 font-black uppercase tracking-wider">Көмек алушы кабинеті</p>
+                        <h3 class="text-xs font-black flex items-center">
+                            <span class="w-2 h-2 rounded-full bg-[#FFD54F] mr-1.5 animate-pulse"></span>
+                            Алматы қ.
+                        </h3>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="showInAppNotification('Ассорти Кәуап жинағы жақын маңда жарияланды! Гриль-Бар «Шашлычный Двор»')" class="w-8 h-8 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center relative btn-active-scale cursor-pointer transition-transform">
+                            <i class="fa-regular fa-bell text-white text-xs"></i>
+                            <span class="absolute top-2.5 right-2.5 w-1.5 h-1.5 bg-[#FFD54F] rounded-full"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Profile Greeting showing Arujan Jeksembekova name and new photo! -->
+                <div class="flex items-center space-x-3 pt-1.5">
+                    <img src="/aruzhan.jpg" class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-md" alt="Аружан Жексембекова Profile">
+                    <div>
+                        <p class="text-[9px] text-emerald-100 font-semibold">Қайырлы күн!</p>
+                        <p class="text-xs font-black" id="recipient-welcome-name">Аружан Жексембекова</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- In-App dynamic notification banner -->
+            <div id="inapp-notification" class="mx-4 mt-3 bg-gradient-to-r from-amber-50 to-amber-100/50 border border-amber-200/60 rounded-xl p-3 flex items-start space-x-2.5 shadow-xs hidden">
+                <i class="fa-solid fa-bell text-[#2E7D32] text-sm mt-0.5 animate-bounce"></i>
+                <div class="flex-grow min-w-0">
+                    <h5 class="text-[9px] font-black text-[#2E7D32]">ЖАҢА ТАҒАМ ЖАРИЯЛАНДЫ</h5>
+                    <p class="text-[9px] text-slate-600 font-semibold leading-normal mt-0.5" id="inapp-notification-text">Жақын жерде жаңа өнімдер тегін үлестірілуде!</p>
+                </div>
+                <button onclick="dismissNotification()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xs"></i></button>
+            </div>
+
+            <!-- Search and Filter -->
+            <div class="px-4 mt-4 shrink-0">
+                <div class="relative flex items-center bg-white border border-slate-100/80 shadow-xs rounded-2xl overflow-hidden px-3.5 py-3">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs mr-2"></i>
+                    <input type="text" id="recipient-search" oninput="filterRecipientProducts()" placeholder="Тағамдарды немесе мекемені іздеу..." class="w-full bg-transparent text-xs font-semibold outline-none">
+                </div>
+            </div>
+
+            <!-- Product Feed List -->
+            <div class="flex-grow overflow-y-auto no-scrollbar px-4 py-3 space-y-3" id="recipient-product-feed">
+                <!-- Dynamically loaded products -->
+            </div>
+
+            <!-- Bottom Navigation Bar (Recipient) -->
+            <div class="absolute bottom-0 inset-x-0 h-16 bg-white border-t border-slate-100 z-50 flex justify-around items-center px-2 pb-1 shrink-0 shadow-lg">
+                <button onclick="switchTab('recipient-home')" id="tab-recipient-home" class="flex flex-col items-center justify-center space-y-0.5 text-[#2E7D32] hover:scale-105 transition-transform w-12 cursor-pointer">
+                    <i class="fa-solid fa-house text-[15px]"></i>
+                    <span class="text-[8px] font-bold">Басты</span>
+                </button>
+                <button onclick="switchTab('recipient-map')" id="tab-recipient-map" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 hover:scale-105 transition-transform w-12 cursor-pointer">
+                    <i class="fa-solid fa-map-location-dot text-[15px]"></i>
+                    <span class="text-[8px] font-bold">Карта</span>
+                </button>
+                <button onclick="switchTab('recipient-history')" id="tab-recipient-history" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 hover:scale-105 transition-transform w-12 cursor-pointer">
+                    <i class="fa-solid fa-clock-rotate-left text-[15px]"></i>
+                    <span class="text-[8px] font-bold">Тарих</span>
+                </button>
+                <button onclick="switchTab('recipient-profile')" id="tab-recipient-profile" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 hover:scale-105 transition-transform w-12 cursor-pointer">
+                    <i class="fa-regular fa-user text-[15px]"></i>
+                    <span class="text-[8px] font-bold">Профиль</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= SCREEN 4: RECIPIENT MAP SCREEN ================= -->
+        <div id="screen-recipient-map" class="app-screen bg-white pb-16">
+            <!-- Header -->
+            <div class="px-5 pt-10 pb-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider">Бөлісу картасы</h3>
+                <span class="bg-[#FFF3E0] text-[#2E7D32] text-[9px] font-extrabold px-3 py-1 rounded-full"><i class="fa-solid fa-location-dot mr-1"></i>Алматы</span>
+            </div>
+
+            <!-- Leaflet Map Canvas -->
+            <div class="flex-grow relative bg-slate-50">
+                <div id="map-canvas"></div>
+            </div>
+
+            <!-- Bottom Navigation Bar (Recipient Map) -->
+            <div class="absolute bottom-0 inset-x-0 h-16 bg-white border-t border-slate-100 z-50 flex justify-around items-center px-2 pb-1 shrink-0 shadow-lg">
+                <button onclick="switchTab('recipient-home')" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 hover:scale-105 transition-transform w-12 cursor-pointer">
+                    <i class="fa-solid fa-house text-[15px]"></i>
+                    <span class="text-[8px] font-bold">Басты</span>
+                </button>
+                <button onclick="switchTab('recipient-map')" class="flex flex-col items-center justify-center space-y-0.5 text-[#2E7D32] hover:scale-105 transition-transform w-12 cursor-pointer">
+                    <i class="fa-solid fa-map-location-dot text-[15px]"></i>
+                    <span class="text-[8px] font-bold">Карта</span>
+                </button>
+                <button onclick="switchTab('recipient-history')" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 hover:scale-105 transition-transform w-12 cursor-pointer">
+                    <i class="fa-solid fa-clock-rotate-left text-[15px]"></i>
+                    <span class="text-[8px] font-bold">Тарих</span>
+                </button>
+                <button onclick="switchTab('recipient-profile')" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 hover:scale-105 transition-transform w-12 cursor-pointer">
+                    <i class="fa-regular fa-user text-[15px]"></i>
+                    <span class="text-[8px] font-bold">Профиль</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= SCREEN 5: PRODUCT DETAIL SCREEN ================= -->
+        <div id="screen-product-detail" class="app-screen bg-white overflow-y-auto no-scrollbar">
+            <!-- Overlay Back and Heart Buttons -->
+            <div class="absolute top-4 inset-x-4 z-30 flex justify-between">
+                <button onclick="navigateScreen('recipient-home')" class="w-9 h-9 bg-white/95 backdrop-blur-md rounded-full flex items-center justify-center shadow-md hover:bg-white btn-active-scale cursor-pointer transition-transform">
+                    <i class="fa-solid fa-chevron-left text-slate-800 text-xs"></i>
+                </button>
+                <button class="w-9 h-9 bg-white/95 backdrop-blur-md rounded-full flex items-center justify-center shadow-md hover:bg-white btn-active-scale cursor-pointer transition-transform">
+                    <i class="fa-regular fa-heart text-slate-800 text-xs"></i>
+                </button>
+            </div>
+
+            <!-- Food Image Banner -->
+            <div class="w-full h-56 relative bg-slate-100 shrink-0">
+                <img id="detail-product-img" src="" class="w-full h-full object-cover" alt="Тағам суреті">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
+            </div>
+
+            <!-- Detail Contents -->
+            <div class="p-5 space-y-5 -mt-6 bg-white rounded-t-3xl relative z-10 shadow-xl flex-grow">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h2 id="detail-product-title" class="text-base font-black text-slate-900 leading-tight">Қазақша Ет жинағы</h2>
+                        <p id="detail-product-vendor" class="text-[9px] text-[#2E7D32] font-black uppercase mt-0.5">Ресторан «Tandyr»</p>
+                    </div>
+                    <span id="detail-product-price" class="bg-emerald-50 text-[#2E7D32] text-xs font-black px-2.5 py-1 rounded-lg border border-emerald-100/50">Тегін</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-50 border border-slate-100 rounded-xl p-3 flex flex-col space-y-0.5">
+                        <span class="text-[9px] text-slate-400 font-extrabold uppercase">Жарамдылығы</span>
+                        <span id="detail-product-expiry" class="text-xs font-black text-slate-700 flex items-center"><i class="fa-regular fa-clock text-[#2E7D32] mr-1"></i>Бүгін 21:00 дейін</span>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-100 rounded-xl p-3 flex flex-col space-y-0.5">
+                        <span class="text-[9px] text-slate-400 font-extrabold uppercase">Алу уақыты</span>
+                        <span id="detail-product-time" class="text-xs font-black text-slate-700 flex items-center"><i class="fa-regular fa-calendar-days text-[#2E7D32] mr-1"></i>19:00 - 21:00</span>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <h4 class="font-black text-[11px] text-slate-400 uppercase tracking-wider">Өнімнің сипаттамасы</h4>
+                    <p id="detail-product-desc" class="text-xs text-slate-600 leading-relaxed font-semibold">Жылқы етінен дайындалған ыстық бешбармақ...</p>
+                </div>
+
+                <div class="space-y-1.5">
+                    <h4 class="font-black text-[11px] text-slate-400 uppercase tracking-wider">Мекенжай</h4>
+                    <p id="detail-product-address" class="text-xs text-slate-600 font-extrabold"><i class="fa-solid fa-location-dot text-[#2E7D32] mr-1.5"></i>Төле би көшесі, 115</p>
+                </div>
+
+                <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-3 flex items-center space-x-3 shadow-xs">
+                    <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center text-sm text-[#2E7D32] shadow-xs shrink-0">
+                        <i class="fa-solid fa-info"></i>
+                    </div>
+                    <p class="text-[10px] text-slate-600 font-semibold leading-normal">Қазір қолжетімді саны: <span id="detail-product-qty" class="font-black text-[#2E7D32]">3</span> дана. Тағамды алған кезде QR-код көрсетіледі.</p>
+                </div>
+
+                <!-- Reviews tab -->
+                <div class="space-y-3.5 pt-2">
+                    <h4 class="font-black text-[11px] text-slate-400 uppercase tracking-wider">Мекеме туралы пікірлер</h4>
+                    <div id="detail-product-reviews" class="space-y-2.5">
+                        <!-- Dynamically loaded reviews -->
+                    </div>
+                </div>
+
+                <div class="pt-4">
+                    <button id="book-button-action" onclick="handleBookingAction()" class="w-full bg-[#2E7D32] hover:bg-emerald-800 text-white font-black py-4 rounded-xl text-center shadow-lg btn-active-scale text-xs cursor-pointer">Бұл тағамды брондау</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= SCREEN 6: ACTIVE BOOKING QR SCREEN ================= -->
+        <div id="screen-booking-qr" class="app-screen bg-white p-5 flex flex-col items-center justify-between text-center h-full">
+            <div class="w-full flex items-center justify-between pt-2">
+                <button onclick="navigateScreen('recipient-home')" class="w-8 h-8 bg-slate-100 rounded-full flex items-center justify-center hover:bg-slate-200 btn-active-scale cursor-pointer">
+                    <i class="fa-solid fa-chevron-left text-slate-700 text-[10px]"></i>
+                </button>
+                <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider">Белсенді брондау</h3>
+                <div class="w-8"></div>
+            </div>
+
+            <div class="space-y-1 mt-2">
+                <p class="text-xs font-black text-slate-800" id="qr-product-title">Қазақша Ет жинағы</p>
+                <p class="text-[9px] text-[#2E7D32] font-black uppercase tracking-wider" id="qr-product-vendor">Ресторан «Tandyr»</p>
+            </div>
+
+            <!-- Styled QR Container -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-md flex items-center justify-center w-40 h-40 relative">
+                <div id="booking-qr-canvas" class="w-full h-full flex items-center justify-center"></div>
+            </div>
+
+            <!-- Code -->
+            <div class="bg-amber-50 border border-amber-100 rounded-2xl p-3 w-full">
+                <p class="text-[9px] text-slate-500 font-black uppercase tracking-widest">Код растау</p>
+                <p class="text-2xl font-black text-slate-900 tracking-widest mt-0.5" id="booking-qr-code">8451</p>
+            </div>
+
+            <!-- Live Timer -->
+            <div class="text-[10px] font-black text-red-500 flex items-center justify-center space-x-1.5 bg-red-50 px-4 py-2 rounded-full border border-red-100">
+                <i class="fa-regular fa-clock animate-pulse text-xs"></i>
+                <span>Код жарамды: <span id="booking-timer" class="font-mono">04:59</span></span>
+            </div>
+
+            <div class="space-y-1 max-w-[85%] text-slate-500 font-semibold leading-normal">
+                <p class="text-[9px]"><i class="fa-solid fa-location-dot text-[#2E7D32] mr-1.5"></i>Мекенжай: <span id="qr-product-address">Төле би көшесі, 115</span></p>
+                <p class="text-[9px]"><i class="fa-solid fa-info-circle mr-1.5"></i>Сатушыға кодты көрсетіп, тағамды алыңыз</p>
+            </div>
+        </div>
+
+        <!-- ================= SCREEN 7: RECIPIENT HISTORY SCREEN ================= -->
+        <div id="screen-recipient-history" class="app-screen bg-slate-50 pb-16">
+            <!-- Header -->
+            <div class="px-5 pt-10 pb-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white shadow-xs">
+                <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider">Тапсырыс тарихы</h3>
+                <span class="bg-emerald-50 text-[#2E7D32] text-[9px] font-extrabold px-3 py-1 rounded-full">Тарих</span>
+            </div>
+
+            <!-- History List -->
+            <div class="flex-grow overflow-y-auto no-scrollbar p-4 space-y-3" id="recipient-history-list">
+                <!-- Dynamically loaded history -->
+            </div>
+
+            <!-- Modal Review Rating System -->
+            <div id="review-modal" class="absolute inset-0 bg-black/60 z-50 flex items-center justify-center p-6 hidden">
+                <div class="bg-white rounded-3xl p-5 w-full space-y-4 shadow-xl flex flex-col transform transition-transform duration-300">
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-xs font-black text-slate-800 uppercase tracking-wider">Тағам сапасын бағалаңыз</h4>
+                        <button onclick="closeReviewModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-sm"></i></button>
+                    </div>
+
+                    <input type="hidden" id="review-vendor">
+
+                    <!-- Star rating picker -->
+                    <div class="flex items-center justify-center space-x-2 text-xl star-rating" id="review-star-selector">
+                        <i class="fa-solid fa-star active" onclick="setReviewRating(1)"></i>
+                        <i class="fa-solid fa-star active" onclick="setReviewRating(2)"></i>
+                        <i class="fa-solid fa-star active" onclick="setReviewRating(3)"></i>
+                        <i class="fa-solid fa-star active" onclick="setReviewRating(4)"></i>
+                        <i class="fa-solid fa-star active" onclick="setReviewRating(5)"></i>
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="text-[9px] font-black text-slate-400 uppercase">Пікіріңіз (міндетті емес)</label>
+                        <textarea id="review-comment" placeholder="Тағам сапасы қалай болды? Алғысыңызды білдіріңіз..." rows="3" class="w-full bg-slate-50 border border-slate-200 focus:border-[#2E7D32] focus:bg-white rounded-xl p-3 text-xs outline-none font-semibold transition-all"></textarea>
+                    </div>
+
+                    <button onclick="submitReviewAction()" class="w-full bg-[#2E7D32] hover:bg-emerald-800 text-white font-black py-3 rounded-xl text-center shadow-md btn-active-scale text-xs cursor-pointer">Бағалауды жіберу</button>
+                </div>
+            </div>
+
+            <!-- Bottom Navigation Bar (Recipient History) -->
+            <div class="absolute bottom-0 inset-x-0 h-16 bg-white border-t border-slate-100 z-50 flex justify-around items-center px-2 pb-1 shrink-0 shadow-lg">
+                <button onclick="switchTab('recipient-home')" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 hover:scale-105 transition-transform w-12 cursor-pointer">
+                    <i class="fa-solid fa-house text-[15px]"></i>
+                    <span class="text-[8px] font-bold">Басты</span>
+                </button>
+                <button onclick="switchTab('recipient-map')" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 hover:scale-105 transition-transform w-12 cursor-pointer">
+                    <i class="fa-solid fa-map-location-dot text-[15px]"></i>
+                    <span class="text-[8px] font-bold">Карта</span>
+                </button>
+                <button onclick="switchTab('recipient-history')" class="flex flex-col items-center justify-center space-y-0.5 text-[#2E7D32] hover:scale-105 transition-transform w-12 cursor-pointer">
+                    <i class="fa-solid fa-clock-rotate-left text-[15px]"></i>
+                    <span class="text-[8px] font-bold">Тарих</span>
+                </button>
+                <button onclick="switchTab('recipient-profile')" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 hover:scale-105 transition-transform w-12 cursor-pointer">
+                    <i class="fa-regular fa-user text-[15px]"></i>
+                    <span class="text-[8px] font-bold">Профиль</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= SCREEN 8: RECIPIENT PROFILE SCREEN ================= -->
+        <div id="screen-recipient-profile" class="app-screen bg-slate-50 pb-16">
+            <div class="px-5 pt-10 pb-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white">
+                <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider">Профиль</h3>
+                <span class="bg-[#FFF3E0] text-[#2E7D32] text-[9px] font-extrabold px-3 py-1 rounded-full"><i class="fa-solid fa-user-shield mr-1"></i>Көмек алушы</span>
+            </div>
+
+            <!-- Profile Info Body -->
+            <div class="p-4 space-y-4 overflow-y-auto no-scrollbar flex-grow">
+                <!-- User Detail Card with Arujan Jeksembekova name and her photo! -->
+                <div class="flex items-center space-x-3.5 bg-white p-3.5 rounded-2xl border border-slate-100 shadow-xs hover:border-emerald-100 transition-colors duration-300">
+                    <img src="/aruzhan.jpg" class="w-12 h-12 rounded-full object-cover border-2 border-[#2E7D32] shadow-sm" alt="Аружан Жексембекова Profile">
+                    <div>
+                        <h3 class="font-black text-slate-900 text-xs" id="profile-recipient-name">Аружан Жексембекова</h3>
+                        <span class="inline-flex items-center bg-emerald-50 text-[#2E7D32] text-[8px] font-black px-2.5 py-0.5 rounded-full mt-0.5 border border-emerald-100">
+                            <i class="fa-solid fa-circle-check mr-0.5"></i>Тексерілген қолданушы
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Custom Menu Settings -->
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden divide-y divide-slate-100 font-semibold">
+                    <div onclick="showNotificationToast('Қолдау қызметіне хабарлама жіберілді')" class="flex justify-between items-center p-3.5 hover:bg-slate-50 cursor-pointer text-slate-700 transition-colors">
+                        <div class="flex items-center space-x-3">
+                            <i class="fa-regular fa-comment-dots text-[#2E7D32] text-sm w-5 text-center"></i>
+                            <span class="text-[10px]">Қолдау қызметі (Support)</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-slate-300 text-[9px]"></i>
+                    </div>
+                    <div onclick="showNotificationToast('Құпиялылық саясаты жүктелді')" class="flex justify-between items-center p-3.5 hover:bg-slate-50 cursor-pointer text-slate-700 transition-colors">
+                        <div class="flex items-center space-x-3">
+                            <i class="fa-solid fa-lock-open text-[#2E7D32] text-sm w-5 text-center"></i>
+                            <span class="text-[10px]">Құпиялылық саясаты</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-slate-300 text-[9px]"></i>
+                    </div>
+                    <div onclick="logoutUser()" class="flex justify-between items-center p-3.5 hover:bg-red-50 cursor-pointer text-red-500 transition-colors">
+                        <div class="flex items-center space-x-3">
+                            <i class="fa-solid fa-right-from-bracket text-sm w-5 text-center"></i>
+                            <span class="text-[10px] font-black">Жүйеден шығу</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-red-300 text-[9px]"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Navigation Bar (Recipient Profile) -->
+            <div class="absolute bottom-0 inset-x-0 h-16 bg-white border-t border-slate-100 z-50 flex justify-around items-center px-2 pb-1 shrink-0 shadow-lg">
+                <button onclick="switchTab('recipient-home')" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 hover:scale-105 transition-transform w-12 cursor-pointer">
+                    <i class="fa-solid fa-house text-[15px]"></i>
+                    <span class="text-[8px] font-bold">Басты</span>
+                </button>
+                <button onclick="switchTab('recipient-map')" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 hover:scale-105 transition-transform w-12 cursor-pointer">
+                    <i class="fa-solid fa-map-location-dot text-[15px]"></i>
+                    <span class="text-[8px] font-bold">Карта</span>
+                </button>
+                <button onclick="switchTab('recipient-history')" class="flex flex-col items-center justify-center space-y-0.5 text-slate-400 hover:scale-105 transition-transform w-12 cursor-pointer">
+                    <i class="fa-solid fa-clock-rotate-left text-[15px]"></i>
+                    <span class="text-[8px] font-bold">Тарих</span>
+                </button>
+                <button onclick="switchTab('recipient-profile')" class="flex flex-col items-center justify-center space-y-0.5 text-[#2E7D32] hover:scale-105 transition-transform w-12 cursor-pointer">
+                    <i class="fa-solid fa-user text-[15px]"></i>
+                    <span class="text-[8px] font-bold">Профиль</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= SCREEN 9: BUSINESS DASHBOARD ================= -->
+        <div id="screen-business-home" class="app-screen bg-slate-50 pb-16 overflow-y-auto no-scrollbar">
+            <!-- Header -->
+            <div class="premium-radial-banner text-white px-5 pt-10 pb-5 rounded-b-[30px] shadow-md shrink-0">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-[9px] text-emerald-200 font-black uppercase tracking-wider">Кәсіпкер жеке кабинеті</p>
+                        <h3 class="text-sm font-black flex items-center" id="business-welcome-name">Ресторан «Tandyr»</h3>
+                    </div>
+                    <span class="bg-[#FFD54F] text-[#2E7D32] text-[8px] font-black px-2.5 py-0.5 rounded-full border border-yellow-200"><i class="fa-solid fa-circle-check mr-0.5"></i>Серіктес</span>
+                </div>
+            </div>
+
+            <div class="p-4 space-y-5">
+                
+                <!-- Section 1: Add New Product Form -->
+                <div class="bg-white rounded-2xl p-4.5 border border-slate-100 shadow-xs space-y-3.5">
+                    <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider border-l-3 border-[#2E7D32] pl-2 flex items-center"><i class="fa-solid fa-plus-circle text-[#2E7D32] mr-1.5"></i>Жаңа тағам жариялау</h3>
+                    
+                    <form id="product-form" onsubmit="handleProductSubmit(event)" class="space-y-3">
+                        <div class="space-y-1">
+                            <label class="text-[9px] font-black text-slate-400 uppercase">Өнім атауы</label>
+                            <input type="text" id="prod-title" placeholder="Той Палауы немесе Кәуап жинағы" class="w-full bg-slate-50 border border-slate-200 focus:border-[#2E7D32] focus:bg-white rounded-xl p-3 text-xs outline-none font-semibold transition-all" required>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="space-y-1">
+                                <label class="text-[9px] font-black text-slate-400 uppercase">Жарамдылығы (Уақыт)</label>
+                                <input type="text" id="prod-expiry" placeholder="Бүгін 21:00 дейін" class="w-full bg-slate-50 border border-slate-200 focus:border-[#2E7D32] focus:bg-white rounded-xl p-3 text-xs outline-none font-semibold transition-all" required>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[9px] font-black text-slate-400 uppercase">Алу уақыты (Интервал)</label>
+                                <div class="flex items-center space-x-1">
+                                    <select id="prod-time-start" class="w-full bg-slate-50 border border-slate-200 focus:border-[#2E7D32] focus:bg-white rounded-xl p-2.5 text-[11px] font-bold outline-none transition-all" required>
+                                        <option value="08:00">08:00</option>
+                                        <option value="09:00">09:00</option>
+                                        <option value="10:00">10:00</option>
+                                        <option value="11:00">11:00</option>
+                                        <option value="12:00">12:00</option>
+                                        <option value="13:00">13:00</option>
+                                        <option value="14:00">14:00</option>
+                                        <option value="15:00">15:00</option>
+                                        <option value="16:00">16:00</option>
+                                        <option value="17:00">17:00</option>
+                                        <option value="18:00">18:00</option>
+                                        <option value="19:00" selected>19:00</option>
+                                        <option value="20:00">20:00</option>
+                                        <option value="21:00">21:00</option>
+                                    </select>
+                                    <span class="text-slate-400 text-xs font-bold">-</span>
+                                    <select id="prod-time-end" class="w-full bg-slate-50 border border-slate-200 focus:border-[#2E7D32] focus:bg-white rounded-xl p-2.5 text-[11px] font-bold outline-none transition-all" required>
+                                        <option value="09:00">09:00</option>
+                                        <option value="10:00">10:00</option>
+                                        <option value="11:00">11:00</option>
+                                        <option value="12:00">12:00</option>
+                                        <option value="13:00">13:00</option>
+                                        <option value="14:00">14:00</option>
+                                        <option value="15:00">15:00</option>
+                                        <option value="16:00">16:00</option>
+                                        <option value="17:00">17:00</option>
+                                        <option value="18:00">18:00</option>
+                                        <option value="19:00">19:00</option>
+                                        <option value="20:00">20:00</option>
+                                        <option value="21:00" selected>21:00</option>
+                                        <option value="22:00">22:00</option>
+                                        <option value="23:00">23:00</option>
+                                        <option value="00:00">00:00</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="space-y-1">
+                                <label class="text-[9px] font-black text-slate-400 uppercase">Саны (дана)</label>
+                                <input type="number" id="prod-qty" placeholder="3" class="w-full bg-slate-50 border border-slate-200 focus:border-[#2E7D32] focus:bg-white rounded-xl p-3 text-xs outline-none font-semibold transition-all" required>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[9px] font-black text-slate-400 uppercase">Бағасы</label>
+                                <input type="text" id="prod-price" placeholder="Тегін немесе 300 ₸" class="w-full bg-slate-50 border border-slate-200 focus:border-[#2E7D32] focus:bg-white rounded-xl p-3 text-xs outline-none font-semibold transition-all" required>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="text-[9px] font-black text-slate-400 uppercase">Мекенжай</label>
+                            <input type="text" id="prod-address" placeholder="Төле би көшесі, 115" class="w-full bg-slate-50 border border-slate-200 focus:border-[#2E7D32] focus:bg-white rounded-xl p-3 text-xs outline-none font-semibold transition-all" required>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="text-[9px] font-black text-slate-400 uppercase">Өнім сипаттамасы</label>
+                            <textarea id="prod-desc" placeholder="Жаңа дайындалған, өте ыстық әрі дәмді сапалы тағам жинағы..." rows="2" class="w-full bg-slate-50 border border-slate-200 focus:border-[#2E7D32] focus:bg-white rounded-xl p-3 text-xs outline-none font-semibold transition-all"></textarea>
+                        </div>
+
+                        <!-- Preset high-quality restaurant food photos picker -->
+                        <div class="space-y-1.5">
+                            <label class="text-[9px] font-black text-slate-400 uppercase">Тағам суретін таңдаңыз</label>
+                            <div class="flex items-center space-x-2">
+                                <button type="button" onclick="selectPresetPhoto('https://images.unsplash.com/photo-1544025162-d76694265947?w=400', this)" class="w-10 h-10 border-2 border-[#2E7D32] rounded-lg overflow-hidden shrink-0"><img src="https://images.unsplash.com/photo-1544025162-d76694265947?w=100" class="w-full h-full object-cover"></button>
+                                <button type="button" onclick="selectPresetPhoto('https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=400', this)" class="w-10 h-10 border border-slate-200 rounded-lg overflow-hidden shrink-0"><img src="https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=100" class="w-full h-full object-cover"></button>
+                                <button type="button" onclick="selectPresetPhoto('https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?w=400', this)" class="w-10 h-10 border border-slate-200 rounded-lg overflow-hidden shrink-0"><img src="https://images.unsplash.com/photo-1529193591184-b1d58069ecdd?w=100" class="w-full h-full object-cover"></button>
+                                <button type="button" onclick="selectPresetPhoto('https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400', this)" class="w-10 h-10 border border-slate-200 rounded-lg overflow-hidden shrink-0"><img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=100" class="w-full h-full object-cover"></button>
+                                <button type="button" onclick="selectPresetPhoto('https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=400', this)" class="w-10 h-10 border border-slate-200 rounded-lg overflow-hidden shrink-0"><img src="https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=100" class="w-full h-full object-cover"></button>
+                            </div>
+                            <input type="hidden" id="prod-img" value="https://images.unsplash.com/photo-1544025162-d76694265947?w=400">
+                        </div>
+
+                        <button type="submit" class="w-full bg-[#2E7D32] hover:bg-emerald-800 text-white font-black py-3.5 rounded-xl text-center shadow-md btn-active-scale text-xs cursor-pointer">Жариялауды растау</button>
+                    </form>
+                </div>
+
+                <!-- Section 2: QR claims verifier -->
+                <div class="bg-white rounded-2xl p-4.5 border border-slate-100 shadow-xs space-y-3.5">
+                    <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider border-l-3 border-[#FFD54F] pl-2 flex items-center"><i class="fa-solid fa-qrcode text-[#2E7D32] mr-1.5"></i>Көмекші QR кодын растау</h3>
+                    <p class="text-[10px] text-slate-500 font-semibold leading-normal">Пайдаланушы көрсеткен 4-таңбалы растау кодын енгізіп, тағамды беруді растаңыз.</p>
+                    
+                    <div class="flex items-center space-x-2">
+                        <input type="text" id="verify-claim-code" placeholder="Код (мысалы: 5842)" class="w-full bg-slate-50 border border-slate-200 focus:border-[#2E7D32] focus:bg-white rounded-xl p-3.5 text-center text-base font-black outline-none tracking-widest transition-all">
+                        <button onclick="handleVerifyClaim()" class="bg-[#2E7D32] hover:bg-emerald-800 text-white font-black px-5 py-3.5 rounded-xl text-center shadow-md btn-active-scale text-xs cursor-pointer shrink-0">Растау</button>
+                    </div>
+                </div>
+
+                <!-- Section 3: Active products posted by this business -->
+                <div class="space-y-2.5">
+                    <h3 class="text-xs font-black text-slate-400 uppercase tracking-wider pl-1">Менің белсенді өнімдерім</h3>
+                    <div id="business-product-feed" class="space-y-2.5">
+                        <!-- Dynamically loaded business products -->
+                    </div>
+                </div>
+
+                <!-- Section 4: Reviews received -->
+                <div class="space-y-2.5">
+                    <h3 class="text-xs font-black text-slate-400 uppercase tracking-wider pl-1">Алынған пікірлер</h3>
+                    <div id="business-reviews-feed" class="space-y-2.5">
+                        <!-- Dynamically loaded reviews -->
+                    </div>
+                </div>
+
+                <!-- Logout -->
+                <button onclick="logoutUser()" class="w-full bg-red-50 text-red-600 border border-red-100 hover:bg-red-100 font-black py-3.5 rounded-xl text-center btn-active-scale text-xs cursor-pointer">Жүйеден шығу</button>
+
+            </div>
+        </div>
+
+        <!-- ================= SCREEN 10: ADMIN DASHBOARD ================= -->
+        <div id="screen-admin-home" class="app-screen bg-slate-50 pb-6 overflow-y-auto no-scrollbar">
+            <!-- Header -->
+            <div class="bg-slate-900 text-white px-5 pt-10 pb-5 rounded-b-[30px] shadow-md shrink-0 flex justify-between items-center">
+                <div>
+                    <p class="text-[9px] text-[#FFD54F] font-black uppercase tracking-wider">Жоба Әкімшісі (Admin)</p>
+                    <h3 class="text-sm font-black flex items-center"><i class="fa-solid fa-lock-open text-[#FFD54F] mr-1.5"></i>Басқару панелі</h3>
+                </div>
+                <button onclick="logoutUser()" class="w-8 h-8 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center btn-active-scale cursor-pointer"><i class="fa-solid fa-right-from-bracket text-red-400 text-xs"></i></button>
+            </div>
+
+            <div class="p-4 space-y-5">
+                
+                <!-- Stats Overview -->
+                <div class="grid grid-cols-3 gap-2.5 text-center">
+                    <div class="bg-white rounded-xl p-3 border border-slate-100 shadow-xs">
+                        <p class="text-sm font-black text-slate-800" id="admin-stat-food">2,480 кг</p>
+                        <p class="text-[8px] text-slate-400 font-black uppercase">Үнемделген</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-slate-100 shadow-xs">
+                        <p class="text-sm font-black text-slate-800" id="admin-stat-people">984</p>
+                        <p class="text-[8px] text-slate-400 font-black uppercase">Мұқтаждар</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-slate-100 shadow-xs">
+                        <p class="text-sm font-black text-slate-800" id="admin-stat-partners">48</p>
+                        <p class="text-[8px] text-slate-400 font-black uppercase">Кәсіпкерлер</p>
+                    </div>
+                </div>
+
+                <!-- Section A: Manage Users -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-xs space-y-3">
+                    <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider border-l-3 border-[#FFD54F] pl-2"><i class="fa-solid fa-users-gear text-[#2E7D32] mr-1.5"></i>Серіктестерді тексеру</h3>
+                    <p class="text-[9px] text-slate-500 font-semibold leading-normal">Пайдаланушылар мен кәсіпкерлер статусын бұғаттаңыз немесе растаңыз.</p>
+                    <div id="admin-users-list" class="space-y-2 max-h-52 overflow-y-auto no-scrollbar">
+                        <!-- Dynamically loaded users -->
+                    </div>
+                </div>
+
+                <!-- Section B: Manage Product Violations -->
+                <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-xs space-y-3">
+                    <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider border-l-3 border-[#2E7D32] pl-2"><i class="fa-solid fa-basket-shopping text-[#2E7D32] mr-1.5"></i>Тағам жарнамаларын жою</h3>
+                    <p class="text-[9px] text-slate-500 font-semibold leading-normal">Шағымдар немесе бұзушылықтар бойынша кез келген өнімді жүйеден алып тастаңыз.</p>
+                    <div id="admin-products-list" class="space-y-2 max-h-52 overflow-y-auto no-scrollbar">
+                        <!-- Dynamically loaded products -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ================= JAVASCRIPT SYSTEM LOGIC ================= -->
+    <script>
+        // Global variables
+        let appData = { users: [], products: [], bookings: [], reviews: [], stats: {} };
+        let currentUser = null;
+        let map = null;
+        let mapMarkers = [];
+        let timerInterval = null;
+        let timeRemaining = 300; 
+
+        // Fetch system data from local Node server
+        async function fetchSystemData() {
+            try {
+                const res = await fetch('/api/db');
+                if (res.ok) {
+                    appData = await res.json();
+                    updateWelcomeStats();
+                    updateRecipientProductFeed();
+                    updateBusinessCabinet();
+                    updateAdminCabinet();
+                }
+            } catch (err) {
+                console.error("Error fetching database: ", err);
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchSystemData();
+        });
+
+        // Dynamic transitions
+        function navigateScreen(screenId) {
+            document.querySelectorAll('.app-screen').forEach(s => {
+                s.classList.remove('active');
+            });
+            const targetScreen = document.getElementById(`screen-${screenId}`);
+            if (targetScreen) {
+                targetScreen.classList.add('active');
+            }
+
+            if (screenId === 'recipient-map') {
+                setTimeout(initializeLeafletMap, 300);
+            }
+        }
+
+        // Tabbar switches
+        function switchTab(screenId) {
+            navigateScreen(screenId);
+
+            const tabs = ['recipient-home', 'recipient-map', 'recipient-history', 'recipient-profile'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                if (btn) {
+                    btn.classList.remove('text-[#2E7D32]');
+                    btn.classList.add('text-slate-400');
+                }
+            });
+
+            const activeBtn = document.getElementById(`tab-${screenId}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-slate-400');
+                activeBtn.classList.add('text-[#2E7D32]');
+            }
+        }
+
+        // Toggle Auth layout (Login / Register)
+        function switchAuthTab(type) {
+            const loginTab = document.getElementById('auth-tab-login');
+            const registerTab = document.getElementById('auth-tab-register');
+            const roleGroup = document.getElementById('auth-role-group');
+            const nameGroup = document.getElementById('auth-group-name');
+            const addressGroup = document.getElementById('auth-group-address');
+            const submitBtn = document.getElementById('auth-submit-btn');
+
+            if (type === 'login') {
+                loginTab.className = "flex-grow text-center font-black py-2.5 rounded-xl text-xs cursor-pointer bg-white text-[#2E7D32] shadow-xs transition-all";
+                registerTab.className = "flex-grow text-center font-black py-2.5 rounded-xl text-xs cursor-pointer text-slate-500 transition-all";
+                
+                roleGroup.classList.add('hidden');
+                nameGroup.classList.add('collapsed');
+                nameGroup.classList.add('hidden');
+                addressGroup.classList.add('collapsed');
+                addressGroup.classList.add('hidden');
+                
+                submitBtn.innerText = "Жүйеге кіру";
+                document.getElementById('auth-name').removeAttribute('required');
+            } else {
+                registerTab.className = "flex-grow text-center font-black py-2.5 rounded-xl text-xs cursor-pointer bg-white text-[#2E7D32] shadow-xs transition-all";
+                loginTab.className = "flex-grow text-center font-black py-2.5 rounded-xl text-xs cursor-pointer text-slate-500 transition-all";
+                
+                roleGroup.classList.remove('hidden');
+                
+                // Read current selected role to adjust fields
+                const activeRole = document.getElementById('auth-role').value;
+                selectRegisterRole(activeRole);
+                
+                submitBtn.innerText = "Тіркелуді растау";
+            }
+        }
+
+        // Select Role inside registration form dynamically (Adapting fields on the fly!) - As requested!
+        function selectRegisterRole(role) {
+            document.getElementById('auth-role').value = role;
+            
+            const btnRecipient = document.getElementById('role-select-recipient');
+            const btnBusiness = document.getElementById('role-select-business');
+            const nameGroup = document.getElementById('auth-group-name');
+            const addressGroup = document.getElementById('auth-group-address');
+            const nameLabel = document.getElementById('auth-name-label');
+
+            if (role === 'recipient') {
+                // Style cards
+                btnRecipient.className = "border-2 border-[#2E7D32] bg-emerald-50/50 p-3.5 rounded-2xl text-center cursor-pointer transition-all btn-active-scale flex flex-col items-center justify-center space-y-1.5";
+                btnBusiness.className = "border border-slate-200 bg-slate-50 p-3.5 rounded-2xl text-center cursor-pointer transition-all btn-active-scale flex flex-col items-center justify-center space-y-1.5";
+                
+                // Show name field but custom label for individual
+                nameGroup.classList.remove('hidden');
+                nameGroup.classList.remove('collapsed');
+                nameLabel.innerText = "Аты-жөніңіз";
+                document.getElementById('auth-name').placeholder = "Аружан Жексембекова";
+                document.getElementById('auth-name').setAttribute('required', 'true');
+                
+                // Hide address field since recipients do not need it
+                addressGroup.classList.add('collapsed');
+                addressGroup.classList.add('hidden');
+                document.getElementById('auth-address').removeAttribute('required');
+            } else {
+                // Style cards
+                btnBusiness.className = "border-2 border-[#2E7D32] bg-emerald-50/50 p-3.5 rounded-2xl text-center cursor-pointer transition-all btn-active-scale flex flex-col items-center justify-center space-y-1.5";
+                btnRecipient.className = "border border-slate-200 bg-slate-50 p-3.5 rounded-2xl text-center cursor-pointer transition-all btn-active-scale flex flex-col items-center justify-center space-y-1.5";
+                
+                // Show both name (as Restaurant name) and address fields
+                nameGroup.classList.remove('hidden');
+                nameGroup.classList.remove('collapsed');
+                nameLabel.innerText = "Кәсіпкерлік / Мекеме атауы";
+                document.getElementById('auth-name').placeholder = "Ресторан «Tandyr»";
+                document.getElementById('auth-name').setAttribute('required', 'true');
+
+                addressGroup.classList.remove('hidden');
+                addressGroup.classList.remove('collapsed');
+                document.getElementById('auth-address').setAttribute('required', 'true');
+            }
+        }
+
+        // Open Auth screen under specified default role
+        function openAuthScreen(defaultRole) {
+            document.getElementById('auth-role').value = defaultRole;
+            switchAuthTab('register'); // Go straight to register so they see the toggles!
+            navigateScreen('auth');
+        }
+
+        // Update welcome screen stats
+        function updateWelcomeStats() {
+            if (appData.stats) {
+                document.getElementById('welcome-stat-food').innerText = appData.stats.foodSaved + " кг";
+                document.getElementById('welcome-stat-people').innerText = appData.stats.peopleHelped;
+                document.getElementById('welcome-stat-partners').innerText = appData.stats.partners;
+            }
+        }
+
+        // Handle Registration & Login
+        async function handleAuthSubmit(event) {
+            event.preventDefault();
+            
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value.trim();
+            const name = document.getElementById('auth-name').value.trim();
+            const address = document.getElementById('auth-address').value.trim();
+            const role = document.getElementById('auth-role').value;
+            const isRegister = !document.getElementById('auth-role-group').classList.contains('hidden');
+
+            const payload = { email, password, name, role, address };
+
+            try {
+                if (isRegister) {
+                    // Registration API
+                    const res = await fetch('/api/register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    const data = await res.json();
+                    if (res.ok) {
+                        showNotificationToast("Тіркелу сәтті өтті! Енді жүйеге кіріңіз.");
+                        switchAuthTab('login');
+                    } else {
+                        showNotificationToast(data.error || "Қате орын алды");
+                    }
+                } else {
+                    // Login API
+                    const res = await fetch('/api/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email, password })
+                    });
+                    
+                    const data = await res.json();
+                    if (res.ok) {
+                        currentUser = data.user;
+                        showNotificationToast("Қош келдіңіз, " + currentUser.name + "!");
+                        
+                        if (currentUser.role === 'recipient') {
+                            document.getElementById('recipient-welcome-name').innerText = currentUser.name;
+                            document.getElementById('profile-recipient-name').innerText = currentUser.name;
+                            updateRecipientProductFeed();
+                            switchTab('recipient-home');
+                        } else if (currentUser.role === 'business') {
+                            document.getElementById('business-welcome-name').innerText = currentUser.name;
+                            document.getElementById('prod-address').value = currentUser.address;
+                            updateBusinessCabinet();
+                            navigateScreen('business-home');
+                        } else if (currentUser.role === 'admin') {
+                            updateAdminCabinet();
+                            navigateScreen('admin-home');
+                        }
+                        
+                        document.getElementById('auth-email').value = '';
+                        document.getElementById('auth-password').value = '';
+                    } else {
+                        showNotificationToast(data.error || "Логин немесе құпия сөз қате!");
+                    }
+                }
+            } catch (err) {
+                console.error("Auth error:", err);
+                showNotificationToast("Қосылу қатесі орын алды");
+            }
+        }
+
+        // Recipient Dashboard Feed showing premium restaurant dishes
+        function updateRecipientProductFeed() {
+            const container = document.getElementById('recipient-product-feed');
+            container.innerHTML = '';
+
+            const activeProducts = appData.products.filter(p => p.status === 'active');
+
+            if (activeProducts.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 space-y-2">
+                        <i class="fa-solid fa-cookie-bite text-slate-300 text-4xl"></i>
+                        <p class="text-xs text-slate-400 font-black">Бүгінге белсенді тағамдар жоқ.</p>
+                        <p class="text-[10px] text-slate-400">Кейінірек тексеріп көріңіз.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            activeProducts.forEach(p => {
+                const reviews = appData.reviews.filter(r => r.vendor === p.vendor);
+                let avgStars = 5;
+                if (reviews.length > 0) {
+                    const sum = reviews.reduce((acc, curr) => acc + curr.rating, 0);
+                    avgStars = Math.round(sum / reviews.length);
+                }
+
+                let starsHTML = '';
+                for (let i = 1; i <= 5; i++) {
+                    starsHTML += `<i class="fa-solid fa-star ${i <= avgStars ? 'text-[#FFD54F]' : 'text-slate-200'} text-[9px]"></i>`;
+                }
+
+                const priceBadge = p.price === 'Тегін' 
+                    ? `<span class="bg-emerald-50 text-[#2E7D32] text-[9px] font-black px-2 py-0.5 rounded-md mt-1 shrink-0 border border-emerald-100">Тегін</span>`
+                    : `<span class="bg-amber-50 text-amber-700 text-[9px] font-black px-2 py-0.5 rounded-md mt-1 shrink-0 border border-amber-100">${p.price}</span>`;
+
+                const productCard = `
+                    <div onclick="openProductDetailScreen('${p.id}')" class="bg-white rounded-2xl p-3 border border-slate-100 flex items-center space-x-3 shadow-xs cursor-pointer hover:border-emerald-200 transition-all duration-300 btn-active-scale">
+                        <div class="w-18 h-18 rounded-xl overflow-hidden bg-slate-100 shrink-0">
+                            <img src="${p.imgUrl}" class="w-full h-full object-cover" alt="Тағам">
+                        </div>
+                        <div class="flex-grow min-w-0">
+                            <h4 class="font-black text-slate-900 text-xs truncate leading-snug">${p.title}</h4>
+                            <p class="text-[9px] text-[#2E7D32] font-black uppercase mt-0.5">${p.vendor}</p>
+                            <div class="flex items-center space-x-1.5 mt-0.5">
+                                <div class="flex items-center">${starsHTML}</div>
+                                <span class="text-[8px] text-slate-400 font-extrabold uppercase">${reviews.length} пікір</span>
+                            </div>
+                            <div class="flex items-center justify-between mt-1">
+                                ${priceBadge}
+                                <span class="text-[9px] text-slate-500 font-extrabold"><i class="fa-regular fa-clock text-[#2E7D32] mr-0.5"></i>${p.expiry}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += productCard;
+            });
+        }
+
+        // Filter products
+        function filterRecipientProducts() {
+            const query = document.getElementById('recipient-search').value.toLowerCase().trim();
+            const cards = document.querySelectorAll('#recipient-product-feed > div');
+
+            cards.forEach((card, idx) => {
+                const activeProducts = appData.products.filter(p => p.status === 'active');
+                const product = activeProducts[idx];
+                if (!product) return;
+
+                if (product.title.toLowerCase().includes(query) || product.vendor.toLowerCase().includes(query)) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // In-app notifications sound and banner
+        function showInAppNotification(text) {
+            const banner = document.getElementById('inapp-notification');
+            document.getElementById('inapp-notification-text').innerText = text;
+            banner.classList.remove('hidden');
+            
+            try {
+                let context = new (window.AudioContext || window.webkitAudioContext)();
+                let osc = context.createOscillator();
+                osc.type = "sine";
+                osc.frequency.value = 587.33; // D5 note
+                osc.connect(context.destination);
+                osc.start();
+                osc.stop(context.currentTime + 0.18);
+            } catch (e) {}
+        }
+
+        function dismissNotification() {
+            document.getElementById('inapp-notification').classList.add('hidden');
+        }
+
+        // Interactive Map
+        function initializeLeafletMap() {
+            if (map) {
+                map.remove();
+            }
+
+            map = L.map('map-canvas', {
+                zoomControl: false
+            }).setView([43.2389, 76.9202], 12.5);
+
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(map);
+
+            L.control.zoom({ position: 'topright' }).addTo(map);
+
+            const activeProducts = appData.products.filter(p => p.status === 'active');
+
+            activeProducts.forEach(p => {
+                const marker = L.marker([p.lat, p.lng]).addTo(map);
+                
+                const popupContent = `
+                    <div class="w-36 text-center space-y-1.5 text-slate-800 font-sans">
+                        <img src="${p.imgUrl}" class="w-full h-16 object-cover rounded-lg shadow-sm">
+                        <h4 class="font-black text-[10px] truncate leading-tight">${p.title}</h4>
+                        <p class="text-[8px] text-[#2E7D32] font-black uppercase truncate">${p.vendor}</p>
+                        <p class="text-[9px] text-[#2E7D32] font-black">${p.price}</p>
+                        <button onclick="openProductDetailScreen('${p.id}')" class="w-full bg-[#2E7D32] text-white text-[8px] font-black py-1.5 rounded-md mt-1 btn-active-scale cursor-pointer">Мәлімет алу</button>
+                    </div>
+                `;
+
+                marker.bindPopup(popupContent);
+                mapMarkers.push(marker);
+            });
+        }
+
+        // Open details
+        let selectedProductForBooking = null;
+
+        function openProductDetailScreen(productId) {
+            const product = appData.products.find(p => p.id === productId);
+            if (!product) return;
+
+            selectedProductForBooking = product;
+            if (map) map.closePopup();
+
+            document.getElementById('detail-product-img').src = product.imgUrl;
+            document.getElementById('detail-product-title').innerText = product.title;
+            document.getElementById('detail-product-vendor').innerText = product.vendor;
+            document.getElementById('detail-product-price').innerText = product.price;
+            document.getElementById('detail-product-expiry').innerText = product.expiry;
+            document.getElementById('detail-product-time').innerText = product.time;
+            document.getElementById('detail-product-desc').innerText = product.desc;
+            document.getElementById('detail-product-address').innerText = product.address;
+            document.getElementById('detail-product-qty').innerText = product.quantity;
+
+            // Load reviews
+            const reviewContainer = document.getElementById('detail-product-reviews');
+            reviewContainer.innerHTML = '';
+
+            const vendorReviews = appData.reviews.filter(r => r.vendor === product.vendor);
+
+            if (vendorReviews.length === 0) {
+                reviewContainer.innerHTML = `<p class="text-[9px] text-slate-400 font-semibold italic">Бұл мекемеге әзірге пікірлер қалдырылмаған.</p>`;
+            } else {
+                vendorReviews.forEach(r => {
+                    let starsHTML = '';
+                    for (let i = 1; i <= 5; i++) {
+                        starsHTML += `<i class="fa-solid fa-star ${i <= r.rating ? 'text-[#FFD54F]' : 'text-slate-200'} text-[8px]"></i>`;
+                    }
+                    const revEl = `
+                        <div class="bg-slate-50 border border-slate-100 rounded-xl p-3 space-y-1">
+                            <div class="flex justify-between items-center">
+                                <span class="font-black text-[9px] text-slate-800">${r.userName}</span>
+                                <div class="flex">${starsHTML}</div>
+                            </div>
+                            <p class="text-[10px] text-slate-500 font-semibold leading-relaxed">${r.comment}</p>
+                        </div>
+                    `;
+                    reviewContainer.innerHTML += revEl;
+                });
+            }
+
+            const bookBtn = document.getElementById('book-button-action');
+            if (product.quantity <= 0 || product.status !== 'active') {
+                bookBtn.className = "w-full bg-slate-300 text-slate-500 font-black py-4 rounded-xl text-center text-xs pointer-events-none";
+                bookBtn.innerText = "Барлығы брондалды";
+            } else {
+                bookBtn.className = "w-full bg-[#2E7D32] hover:bg-emerald-800 text-white font-black py-4 rounded-xl text-center shadow-lg btn-active-scale text-xs cursor-pointer";
+                bookBtn.innerText = "Бұл тағамды брондау";
+            }
+
+            navigateScreen('product-detail');
+        }
+
+        // Book
+        async function handleBookingAction() {
+            if (!selectedProductForBooking || !currentUser) return;
+
+            try {
+                const res = await fetch('/api/bookings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        userEmail: currentUser.email,
+                        productId: selectedProductForBooking.id
+                    })
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    showNotificationToast("Брондау сәтті аяқталды!");
+                    await fetchSystemData();
+                    showActiveBookingQRScreen(data.booking);
+                } else {
+                    showNotificationToast(data.error || "Қате орын алды");
+                }
+            } catch (err) {
+                console.error("Booking error: ", err);
+                showNotificationToast("Брондау сәтсіз аяқталды");
+            }
+        }
+
+        // Active QR screen with countdown timer ticking
+        function showActiveBookingQRScreen(booking) {
+            document.getElementById('qr-product-title').innerText = booking.productTitle;
+            document.getElementById('qr-product-vendor').innerText = booking.vendor;
+            document.getElementById('booking-qr-code').innerText = booking.code;
+            
+            const origProd = appData.products.find(p => p.id === booking.productId);
+            if (origProd) {
+                document.getElementById('qr-product-address').innerText = origProd.address;
+            }
+
+            const qrCanvas = document.getElementById('booking-qr-canvas');
+            qrCanvas.innerHTML = '';
+            new QRCode(qrCanvas, {
+                text: "BerekeliQadam-" + booking.code,
+                width: 140,
+                height: 140,
+                colorDark: "#2E7D32",
+                colorLight: "#ffffff"
+            });
+
+            timeRemaining = 300; 
+            updateBookingTimerText();
+
+            if (timerInterval) clearInterval(timerInterval);
+
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                updateBookingTimerText();
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    showNotificationToast("Брондау мерзімі аяқталды.");
+                    switchTab('recipient-home');
+                }
+            }, 1000);
+
+            navigateScreen('booking-qr');
+        }
+
+        function updateBookingTimerText() {
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            const formattedMinutes = minutes < 10 ? '0' + minutes : minutes;
+            const formattedSeconds = seconds < 10 ? '0' + seconds : seconds;
+            document.getElementById('booking-timer').innerText = `${formattedMinutes}:${formattedSeconds}`;
+        }
+
+        // History
+        function loadRecipientHistoryFeed() {
+            const container = document.getElementById('recipient-history-list');
+            container.innerHTML = '';
+
+            const userBookings = appData.bookings.filter(b => b.userEmail === currentUser.email);
+
+            if (userBookings.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 space-y-2 bg-white rounded-2xl border border-slate-100">
+                        <i class="fa-solid fa-clock-rotate-left text-slate-300 text-3xl"></i>
+                        <p class="text-xs text-slate-400 font-black">Тапсырыстар тарихы бос.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            userBookings.forEach(b => {
+                let badgeClass = '';
+                let statusText = '';
+                let reviewActionBtn = '';
+
+                if (b.status === 'active') {
+                    badgeClass = 'bg-blue-50 text-blue-600 border border-blue-100';
+                    statusText = 'Белсенді';
+                    reviewActionBtn = `<button onclick="showActiveBookingQRScreenByID('${b.id}')" class="bg-blue-600 text-white text-[9px] font-black px-3 py-1 rounded-md btn-active-scale cursor-pointer"><i class="fa-solid fa-qrcode mr-1"></i>QR ашу</button>`;
+                } else if (b.status === 'completed') {
+                    badgeClass = 'bg-emerald-50 text-emerald-600 border border-emerald-100';
+                    statusText = 'Табысты берілді';
+                    
+                    const reviewExists = appData.reviews.find(r => r.vendor === b.vendor && r.userName === currentUser.name);
+                    if (!reviewExists) {
+                        reviewActionBtn = `<button onclick="openReviewModal('${b.vendor}')" class="bg-[#2E7D32] text-white text-[9px] font-black px-3 py-1 rounded-md btn-active-scale cursor-pointer"><i class="fa-solid fa-star mr-1"></i>Пікір беру</button>`;
+                    } else {
+                        reviewActionBtn = `<span class="text-[9px] text-[#2E7D32] font-black italic"><i class="fa-solid fa-circle-check mr-0.5"></i>Бағаланған</span>`;
+                    }
+                } else {
+                    badgeClass = 'bg-red-50 text-red-600 border border-red-100';
+                    statusText = 'Мерзімі бітті';
+                }
+
+                const bookingCard = `
+                    <div class="bg-white rounded-2xl p-4.5 border border-slate-100 shadow-xs flex flex-col space-y-3">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h4 class="font-black text-slate-800 text-xs leading-snug">${b.productTitle}</h4>
+                                <p class="text-[9px] text-[#2E7D32] font-black uppercase mt-0.5">${b.vendor}</p>
+                            </div>
+                            <span class="${badgeClass} text-[8px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">${statusText}</span>
+                        </div>
+                        <div class="flex justify-between items-center text-[9px] text-slate-500 border-t border-slate-50 pt-2.5">
+                            <span>Код: <strong>${b.code}</strong></span>
+                            ${reviewActionBtn}
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += bookingCard;
+            });
+        }
+
+        function showActiveBookingQRScreenByID(bookingId) {
+            const b = appData.bookings.find(bk => bk.id === bookingId);
+            if (b) showActiveBookingQRScreen(b);
+        }
+
+        // Reviews
+        let selectedReviewRating = 5;
+
+        function openReviewModal(vendor) {
+            document.getElementById('review-vendor').value = vendor;
+            setReviewRating(5);
+            document.getElementById('review-comment').value = '';
+            document.getElementById('review-modal').classList.remove('hidden');
+        }
+
+        function closeReviewModal() {
+            document.getElementById('review-modal').classList.add('hidden');
+        }
+
+        function setReviewRating(rating) {
+            selectedReviewRating = rating;
+            const stars = document.querySelectorAll('#review-star-selector > i');
+            stars.forEach((star, idx) => {
+                if (idx < rating) {
+                    star.classList.add('active');
+                } else {
+                    star.classList.remove('active');
+                }
+            });
+        }
+
+        async function submitReviewAction() {
+            const vendor = document.getElementById('review-vendor').value;
+            const comment = document.getElementById('review-comment').value.trim();
+
+            try {
+                const res = await fetch('/api/reviews', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        vendor,
+                        userName: currentUser.name,
+                        rating: selectedReviewRating,
+                        comment
+                    })
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    showNotificationToast("Пікіріңіз қабылданды, рақмет!");
+                    closeReviewModal();
+                    await fetchSystemData();
+                    loadRecipientHistoryFeed();
+                } else {
+                    showNotificationToast(data.error || "Қате орын алды");
+                }
+            } catch (err) {
+                console.error("Review error: ", err);
+            }
+        }
+
+        const defaultSwitchTab = switchTab;
+        switchTab = function(screenId) {
+            defaultSwitchTab(screenId);
+            if (screenId === 'recipient-history') {
+                loadRecipientHistoryFeed();
+            }
+        };
+
+        // Business cabinet actions
+        function updateBusinessCabinet() {
+            if (!currentUser || currentUser.role !== 'business') return;
+
+            const container = document.getElementById('business-product-feed');
+            container.innerHTML = '';
+
+            const myProducts = appData.products.filter(p => p.vendor === currentUser.name);
+
+            if (myProducts.length === 0) {
+                container.innerHTML = `<p class="text-[9px] text-slate-400 font-semibold italic text-center py-6">Жарияланған өнімдеріңіз жоқ.</p>`;
+            } else {
+                myProducts.forEach(p => {
+                    const statusBadge = p.status === 'active' 
+                        ? `<span class="bg-emerald-50 text-[#2E7D32] text-[8px] font-black px-2 py-0.5 rounded-md border border-emerald-100 uppercase">Белсенді</span>`
+                        : `<span class="bg-slate-100 text-slate-500 text-[8px] font-black px-2 py-0.5 rounded-md border border-slate-200 uppercase">Брондалды</span>`;
+
+                    const card = `
+                        <div class="bg-white rounded-2xl p-3 border border-slate-100 shadow-xs flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <img src="${p.imgUrl}" class="w-10 h-10 rounded-xl object-cover">
+                                <div>
+                                    <h4 class="font-black text-slate-800 text-xs">${p.title}</h4>
+                                    <p class="text-[9px] text-slate-400 mt-0.5 font-semibold">Саны: ${p.quantity} | Бағасы: ${p.price}</p>
+                                </div>
+                            </div>
+                            <div class="flex flex-col items-end space-y-1.5">
+                                ${statusBadge}
+                                <button onclick="deleteProductAction('${p.id}')" class="text-red-500 hover:text-red-700 text-[10px] font-black btn-active-scale cursor-pointer"><i class="fa-solid fa-trash mr-1"></i>Жою</button>
+                            </div>
+                        </div>
+                    `;
+                    container.innerHTML += card;
+                });
+            }
+
+            const reviewsContainer = document.getElementById('business-reviews-feed');
+            reviewsContainer.innerHTML = '';
+
+            const myReviews = appData.reviews.filter(r => r.vendor === currentUser.name);
+
+            if (myReviews.length === 0) {
+                reviewsContainer.innerHTML = `<p class="text-[9px] text-slate-400 font-semibold italic text-center py-6">Пікірлер әлі жазылмаған.</p>`;
+            } else {
+                myReviews.forEach(r => {
+                    let starsHTML = '';
+                    for (let i = 1; i <= 5; i++) {
+                        starsHTML += `<i class="fa-solid fa-star ${i <= r.rating ? 'text-[#FFD54F]' : 'text-slate-200'} text-[8px]"></i>`;
+                    }
+                    const rev = `
+                        <div class="bg-white rounded-2xl p-3 border border-slate-100 shadow-xs space-y-1.5">
+                            <div class="flex justify-between items-center">
+                                <span class="font-black text-[9px] text-slate-800">${r.userName}</span>
+                                <div class="flex">${starsHTML}</div>
+                            </div>
+                            <p class="text-[10px] text-slate-500 leading-relaxed font-semibold">${r.comment}</p>
+                        </div>
+                    `;
+                    reviewsContainer.innerHTML += rev;
+                });
+            }
+        }
+
+        // Preset photos selection
+        function selectPresetPhoto(url, button) {
+            document.getElementById('prod-img').value = url;
+            button.parentElement.querySelectorAll('button').forEach(btn => {
+                btn.className = "w-10 h-10 border border-slate-200 rounded-lg overflow-hidden shrink-0";
+            });
+            button.className = "w-10 h-10 border-2 border-[#2E7D32] rounded-lg overflow-hidden shrink-0";
+        }
+
+        // Post Product
+        async function handleProductSubmit(event) {
+            event.preventDefault();
+
+            const title = document.getElementById('prod-title').value.trim();
+            const expiry = document.getElementById('prod-expiry').value.trim();
+            const timeStart = document.getElementById('prod-time-start').value;
+            const timeEnd = document.getElementById('prod-time-end').value;
+            const time = timeStart + ' - ' + timeEnd;
+            const quantity = document.getElementById('prod-qty').value;
+            const price = document.getElementById('prod-price').value.trim();
+            const address = document.getElementById('prod-address').value.trim();
+            const desc = document.getElementById('prod-desc').value.trim();
+            const imgUrl = document.getElementById('prod-img').value;
+
+            const payload = {
+                title,
+                vendor: currentUser.name,
+                expiry,
+                time,
+                quantity,
+                price,
+                address,
+                desc,
+                imgUrl
+            };
+
+            try {
+                const res = await fetch('/api/products', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    showNotificationToast("Жаңа тағам сәтті жарияланды!");
+                    document.getElementById('prod-title').value = '';
+                    document.getElementById('prod-expiry').value = '';
+                    document.getElementById('prod-qty').value = '';
+                    document.getElementById('prod-desc').value = '';
+
+                    await fetchSystemData();
+                } else {
+                    showNotificationToast(data.error || "Қате орын алды");
+                }
+            } catch (err) {
+                console.error("Add product error:", err);
+            }
+        }
+
+        // Delete Product
+        async function deleteProductAction(productId) {
+            if (!confirm("Өнімді өшіруді растайсыз ба?")) return;
+
+            try {
+                const res = await fetch('/api/admin/delete-product', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ productId })
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    showNotificationToast("Өнім жүйеден сәтті өшірілді!");
+                    await fetchSystemData();
+                } else {
+                    showNotificationToast(data.error || "Жою сәтсіз аяқталды");
+                }
+            } catch (err) {
+                console.error("Delete error: ", err);
+            }
+        }
+
+        // Verify Claim QR
+        async function handleVerifyClaim() {
+            const code = document.getElementById('verify-claim-code').value.trim();
+            if (!code) {
+                showNotificationToast("Кодты енгізіңіз");
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/bookings/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    showNotificationToast("Код расталды! Тағамды Аружанға табыс етіңіз.");
+                    document.getElementById('verify-claim-code').value = '';
+                    await fetchSystemData();
+                } else {
+                    showNotificationToast(data.error || "Қате код енгізілді!");
+                }
+            } catch (err) {
+                console.error("Verification error:", err);
+            }
+        }
+
+        // Admin Dashboard operations
+        function updateAdminCabinet() {
+            if (!currentUser || currentUser.role !== 'admin') return;
+
+            document.getElementById('admin-stat-food').innerText = appData.stats.foodSaved + " кг";
+            document.getElementById('admin-stat-people').innerText = appData.stats.peopleHelped;
+            document.getElementById('admin-stat-partners').innerText = appData.stats.partners;
+
+            const usersContainer = document.getElementById('admin-users-list');
+            usersContainer.innerHTML = '';
+
+            const listableUsers = appData.users.filter(u => u.role !== 'admin');
+
+            listableUsers.forEach(u => {
+                const toggleBtn = u.verified 
+                    ? `<button onclick="toggleUserVerifyAdmin('${u.email}')" class="bg-red-50 text-red-600 text-[8px] font-bold px-2 py-1 rounded-md border border-red-100 btn-active-scale cursor-pointer">Бұғаттау</button>`
+                    : `<button onclick="toggleUserVerifyAdmin('${u.email}')" class="bg-emerald-50 text-[#2E7D32] text-[8px] font-bold px-2 py-1 rounded-md border border-emerald-100 btn-active-scale cursor-pointer">Растау</button>`;
+
+                const statusText = u.verified 
+                    ? `<span class="text-[8px] font-bold text-[#2E7D32] bg-emerald-50 border border-emerald-100 px-1.5 py-0.5 rounded-full shrink-0">Тексерілген</span>`
+                    : `<span class="text-[8px] font-bold text-red-500 bg-red-50 border border-red-100 px-1.5 py-0.5 rounded-full shrink-0">Бұғатталған</span>`;
+
+                const userRow = `
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center justify-between">
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-[11px] leading-tight">${u.name}</h4>
+                            <p class="text-[9px] text-slate-400 mt-0.5 font-semibold">${u.email} | Рөлі: ${u.role}</p>
+                        </div>
+                        <div class="flex items-center space-x-2 shrink-0">
+                            ${statusText}
+                            ${toggleBtn}
+                        </div>
+                    </div>
+                `;
+                usersContainer.innerHTML += userRow;
+            });
+
+            const productsContainer = document.getElementById('admin-products-list');
+            productsContainer.innerHTML = '';
+
+            appData.products.forEach(p => {
+                const productRow = `
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex items-center justify-between">
+                        <div class="min-w-0">
+                            <h4 class="font-bold text-slate-800 text-[11px] truncate leading-tight">${p.title}</h4>
+                            <p class="text-[9px] text-slate-400 mt-0.5 font-semibold">${p.vendor} | Саны: ${p.quantity}</p>
+                        </div>
+                        <button onclick="deleteProductAction('${p.id}')" class="text-red-500 hover:text-red-700 text-[9px] font-black btn-active-scale cursor-pointer shrink-0"><i class="fa-solid fa-trash mr-0.5"></i>Жою</button>
+                    </div>
+                `;
+                productsContainer.innerHTML += productRow;
+            });
+        }
+
+        async function toggleUserVerifyAdmin(email) {
+            try {
+                const res = await fetch('/api/admin/verify-user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email })
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    showNotificationToast(data.message);
+                    await fetchSystemData();
+                } else {
+                    showNotificationToast(data.error);
+                }
+            } catch (err) {
+                console.error("Admin user toggle error:", err);
+            }
+        }
+
+        // Helpers
+        function logoutUser() {
+            if (timerInterval) clearInterval(timerInterval);
+            currentUser = null;
+            selectedProductForBooking = null;
+            showNotificationToast("Жүйеден шықтыңыз!");
+            navigateScreen('welcome');
+        }
+
+        function showNotificationToast(msg) {
+            const toast = document.getElementById('app-toast');
+            document.getElementById('toast-message').innerText = msg;
+            toast.className = "flex items-center justify-center space-x-2 show";
+            
+            setTimeout(() => {
+                toast.className = toast.className.replace("show", "");
+            }, 3000);
+        }
+    </script>
+</body>
+
+</html>

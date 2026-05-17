@@ -1,0 +1,11 @@
+# Render Blueprint configuration for Node.js Express Backend & Frontend SPA
+# Documentation: https://render.com/docs/blueprints
+services:
+  - type: web
+    name: bereke-app
+    runtime: node
+    buildCommand: "npm install"
+    startCommand: "node server.js"
+    envVars:
+      - key: PORT
+        value: 10000
