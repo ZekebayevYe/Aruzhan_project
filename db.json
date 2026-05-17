@@ -40,7 +40,7 @@
       "vendor": "Ресторан «Tandyr»",
       "expiry": "Бүгін 21:00 дейін",
       "price": "Тегін",
-      "quantity": 3,
+      "quantity": 2,
       "address": "Төле би көшесі, 115",
       "time": "19:00 - 21:00",
       "imgUrl": "https://images.unsplash.com/photo-1544025162-d76694265947?w=400",
@@ -55,12 +55,12 @@
       "vendor": "Ресторан «Tandyr»",
       "expiry": "Бүгін 21:00 дейін",
       "price": "300 ₸",
-      "quantity": 5,
+      "quantity": 4,
       "address": "Төле би көшесі, 115",
       "time": "19:00 - 21:00",
       "imgUrl": "https://images.unsplash.com/photo-1601050690597-df056fb4ce78?w=400",
       "desc": "Жаңа піскен сиыр еті мен пияз қосылған 5 дана дәмді әрі ыстық тандыр самсалары жиынтығы.",
-      "lat": 43.2520,
+      "lat": 43.252,
       "lng": 76.9025,
       "status": "active"
     },
@@ -70,7 +70,7 @@
       "vendor": "Чайхана «Navat»",
       "expiry": "Бүгін 20:30 дейін",
       "price": "300 ₸",
-      "quantity": 4,
+      "quantity": 3,
       "address": "Абай даңғылы, 150",
       "time": "18:00 - 20:30",
       "imgUrl": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=400",
@@ -90,8 +90,8 @@
       "time": "18:00 - 20:30",
       "imgUrl": "https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?w=400",
       "desc": "Балғын жұқа қамырдан дайындалған будағы 6 дана сиыр еті мантылары жиынтығы. Дәмі тіл үйіреді.",
-      "lat": 43.2430,
-      "lng": 76.9290,
+      "lat": 43.243,
+      "lng": 76.929,
       "status": "active"
     },
     {
@@ -120,8 +120,8 @@
       "time": "20:00 - 22:00",
       "imgUrl": "https://images.unsplash.com/photo-1547592180-85f173990554?w=400",
       "desc": "Табиғи еттен жасалған үй котлеттері, картоп пюресі және балғын қызанақ салаты қосылған өте құнарлы кешкі ас жинағы.",
-      "lat": 43.2490,
-      "lng": 76.9450,
+      "lat": 43.249,
+      "lng": 76.945,
       "status": "active"
     },
     {
@@ -150,8 +150,8 @@
       "time": "19:00 - 21:00",
       "imgUrl": "https://images.unsplash.com/photo-1607958996333-41aef7caefaa?w=400",
       "desc": "Кремді нәзік толтырмасы бар 4 дана жаңа піскен шоколадты эклерлер жиынтығы.",
-      "lat": 43.2240,
-      "lng": 76.8990,
+      "lat": 43.224,
+      "lng": 76.899,
       "status": "active"
     },
     {
@@ -231,6 +231,36 @@
     }
   ],
   "bookings": [
+    {
+      "id": "b4_883",
+      "userEmail": "aruzhan@bereke.kz",
+      "productId": "p2",
+      "productTitle": "Той Палауы (Қазы қосылған)",
+      "vendor": "Чайхана «Navat»",
+      "code": "7157",
+      "timestamp": "2026-05-17T18:44:20.264Z",
+      "status": "active"
+    },
+    {
+      "id": "b3_504",
+      "userEmail": "aruzhan@bereke.kz",
+      "productId": "p1_2",
+      "productTitle": "Ыстық Тандыр Самса жинағы",
+      "vendor": "Ресторан «Tandyr»",
+      "code": "8542",
+      "timestamp": "2026-05-17T18:44:16.218Z",
+      "status": "active"
+    },
+    {
+      "id": "b2_951",
+      "userEmail": "aruzhan@bereke.kz",
+      "productId": "p1",
+      "productTitle": "Қазақша Ет жинағы (Бешбармақ)",
+      "vendor": "Ресторан «Tandyr»",
+      "code": "2464",
+      "timestamp": "2026-05-17T18:44:13.340Z",
+      "status": "active"
+    },
     {
       "id": "b1",
       "userEmail": "aruzhan@bereke.kz",

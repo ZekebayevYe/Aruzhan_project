@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+const { Pool } = require('pg');
 
 const app = express();
 const PORT = process.env.PORT || 10000;
@@ -11,11 +12,23 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Helper to read database
-function readDB() {
+// Global memory cache of database state
+let dbInMemory = null;
+let pool = null;
+
+// Initialize PostgreSQL pool if connection string is provided
+if (process.env.DATABASE_URL) {
+    pool = new Pool({
+        connectionString: process.env.DATABASE_URL,
+        ssl: { rejectUnauthorized: false }
+    });
+    console.log("PostgreSQL pool initialized with connection string.");
+}
+
+// Fallback: Read DB from local file
+function getLocalDBFallback() {
     try {
         if (!fs.existsSync(DB_PATH)) {
-            // Write default template if db.json is missing
             const defaultDB = { users: [], products: [], bookings: [], reviews: [], stats: { foodSaved: 100, peopleHelped: 50, partners: 1 } };
             fs.writeFileSync(DB_PATH, JSON.stringify(defaultDB, null, 2), 'utf8');
             return defaultDB;
@@ -23,19 +36,71 @@ function readDB() {
         const data = fs.readFileSync(DB_PATH, 'utf8');
         return JSON.parse(data);
     } catch (e) {
-        console.error("Error reading database:", e);
+        console.error("Error reading local fallback database:", e);
         return { users: [], products: [], bookings: [], reviews: [], stats: { foodSaved: 100, peopleHelped: 50, partners: 1 } };
     }
 }
 
-// Helper to write database
+// Helper to read database (Synchronous & instant!)
+function readDB() {
+    if (dbInMemory) {
+        return dbInMemory;
+    }
+    // If not initialized yet, block read from local file
+    dbInMemory = getLocalDBFallback();
+    return dbInMemory;
+}
+
+// Helper to write database (Async background writes for cloud, sync for local dev)
 function writeDB(data) {
+    dbInMemory = data;
+    
+    // 1. Local disk fallback
     try {
         fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2), 'utf8');
-        return true;
     } catch (e) {
-        console.error("Error writing database:", e);
-        return false;
+        console.error("Error writing to local backup file:", e);
+    }
+
+    // 2. PostgreSQL persistence if available
+    if (pool) {
+        pool.query('INSERT INTO bereke_store (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', ['db', JSON.stringify(data)])
+            .then(() => console.log("Database successfully synced to cloud PostgreSQL database"))
+            .catch(err => console.error("Cloud PostgreSQL sync failed:", err));
+    }
+    
+    return true;
+}
+
+// Async Database Startup initialization
+async function initDB() {
+    if (pool) {
+        try {
+            console.log("Initializing cloud database...");
+            await pool.query(`
+                CREATE TABLE IF NOT EXISTS bereke_store (
+                    key VARCHAR(50) PRIMARY KEY,
+                    value JSONB
+                )
+            `);
+            
+            const res = await pool.query('SELECT value FROM bereke_store WHERE key = $1', ['db']);
+            if (res.rows.length === 0) {
+                const initialData = getLocalDBFallback();
+                await pool.query('INSERT INTO bereke_store (key, value) VALUES ($1, $2)', ['db', JSON.stringify(initialData)]);
+                dbInMemory = initialData;
+                console.log("No existing cloud data found. Initialized cloud database with db.json template.");
+            } else {
+                dbInMemory = res.rows[0].value;
+                console.log("Cloud database successfully fetched and cached into memory.");
+            }
+        } catch (err) {
+            console.error("Error connecting or initializing cloud database, falling back to local file:", err);
+            dbInMemory = getLocalDBFallback();
+        }
+    } else {
+        dbInMemory = getLocalDBFallback();
+        console.log("Using standard local file system for storage.");
     }
 }
 
@@ -260,7 +325,9 @@ app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Start Server
-app.listen(PORT, () => {
-    console.log(`Server is running like clockwork on port ${PORT}`);
+// Start Server after Database Initialization
+initDB().then(() => {
+    app.listen(PORT, () => {
+        console.log(`Server is running like clockwork on port ${PORT}`);
+    });
 });
